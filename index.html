@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coffee Profit Calculator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f1e9;color:#2e221b;font:1rem/1.5 system-ui,sans-serif}main{max-width:36rem;margin:clamp(1rem,6vw,4rem) auto;padding:clamp(1.25rem,5vw,2.5rem);background:#fffdf9;border:1px solid #e3d6c5;border-radius:1rem}h1{font-size:clamp(1.6rem,5vw,2.25rem);line-height:1.15;margin:0}.intro{margin:.6rem 0 1.4rem;color:#604e42}label{display:block;font-weight:600;margin:.9rem 0 .25rem}input,button{font:inherit;border-radius:.45rem}input{width:100%;border:1px solid #8b7668;padding:.55rem .7rem;background:white;color:inherit}input:focus-visible,button:focus-visible{outline:3px solid #92664b;outline-offset:3px}.result{background:#efe3d5;padding:1rem;margin:1.35rem 0 .9rem;border-radius:.6rem}.result output{display:block;font-size:1.8rem;font-weight:700;color:#224e38;overflow-wrap:anywhere}.result output[data-loss="true"]{color:#962f25}.actions{display:flex;flex-wrap:wrap;gap:.55rem}button{padding:.45rem .8rem;border:1px solid #735642;color:#483126;background:white;cursor:pointer}.formula{font-size:.9rem;color:#604e42;margin:.6rem 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Coffee Profit Calculator</h1>
+<p class="intro">See how much you keep from each bag. All amounts are in Philippine pesos.</p>
+<form id="calculator">
+<label for="cost">Cost per bag (₱)</label>
+<input id="cost" type="number" min="0" step="0.01" inputmode="decimal" value="120" required>
+<label for="price">Selling price per bag (₱)</label>
+<input id="price" type="number" min="0" step="0.01" inputmode="decimal" value="200" required>
+<label for="fees">Fees per bag (₱)</label>
+<input id="fees" type="number" min="0" step="0.01" inputmode="decimal" value="25" required>
+<label for="packaging">Packaging cost per bag (₱)</label>
+<input id="packaging" type="number" min="0" step="0.01" inputmode="decimal" value="10" required>
+<div class="result">
+<label for="profit" id="resultLabel">Profit per bag</label>
+<output id="profit" for="price cost fees packaging" aria-live="polite">—</output>
+<p class="formula">Selling price − cost − fees − packaging</p>
+</div>
+<div class="actions">
+<button type="button" id="clear">Clear numbers</button>
+<button type="button" id="example">Reset to example</button>
+</div>
+</form>
+</main>
+<script>
+const form = document.getElementById('calculator');
+const [price, cost, fees, packaging] = ['price', 'cost', 'fees', 'packaging'].map(id => document.getElementById(id));
+const inputs = [price, cost, fees, packaging];
+const result = document.getElementById('profit');
+const label = document.getElementById('resultLabel');
+const peso = new Intl.NumberFormat('en-PH', {style: 'currency', currency: 'PHP'});
+const toCentavos = field => Math.round(field.valueAsNumber * 100);
+function update() {
+  if (inputs.every(field => field.value === '' && !field.validity.badInput)) {
+    label.textContent = 'Profit per bag';
+    result.dataset.loss = 'false';
+    result.textContent = '—';
+    return;
+  }
+  const amounts = inputs.map(toCentavos);
+  if (!inputs.every(field => field.validity.valid) ||
+      !amounts.every(amount => Number.isSafeInteger(amount)) ||
+      !Number.isSafeInteger(amounts[1] + amounts[2] + amounts[3])) {
+    label.textContent = 'Profit per bag';
+    result.dataset.loss = 'false';
+    result.textContent = 'Enter valid amounts';
+    return;
+  }
+  const profit = amounts[0] - amounts[1] - amounts[2] - amounts[3];
+  label.textContent = profit < 0 ? 'Loss per bag' : 'Profit per bag';
+  result.dataset.loss = String(profit < 0);
+  result.textContent = peso.format(Math.abs(profit) / 100);
+}
+form.addEventListener('input', update);
+form.addEventListener('submit', event => event.preventDefault());
+document.getElementById('clear').addEventListener('click', () => {
+  inputs.forEach(field => { field.value = ''; });
+  update();
+  cost.focus();
+});
+document.getElementById('example').addEventListener('click', () => { form.reset(); update(); });
+update();
+</script>
+</body></html>
